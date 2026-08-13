@@ -1,24 +1,94 @@
 package dev.lsh.downlink.codec;
 
-public class Frame {
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.util.Arrays;
+import java.util.HexFormat;
 
-    public int   SYNC0;
-    public int   SYNC1;
-    public int   VER;
-    public int   TYPE;
-    public int   SEQ;
-    public int   LEN;
-    public int[] PAYLOAD;
-    public int   CRC16;
+/** CRC 검증을 통과한 단일 프레임. (DUSI-2509-TFP §4) */
+public record Frame(
+        int ver,
+        int type,
+        int seq,
+        byte[] payload,
+        int crc16
+) {
 
-    public Frame(int SYNC0, int SYNC1, int VER, int TYPE, int SEQ, int LEN, int[] PAYLOAD, int CRC16) {
-        this.SYNC0 = SYNC0;
-        this.SYNC1 = SYNC1;
-        this.VER = VER;
-        this.TYPE = TYPE;
-        this.SEQ = SEQ;
-        this.LEN = LEN;
-        this.PAYLOAD = PAYLOAD;
-        this.CRC16 = CRC16;
+    public static final int SYNC0 = 0xAA;
+    public static final int SYNC1 = 0x55;
+    public static final int VER_1 = 0x01;
+    public static final int HEADER_LEN = 8;
+    public static final int CRC_LEN = 2;
+    public static final int MAX_PAYLOAD = 512;
+
+    public Frame {
+        if (ver < 0 || ver > 0xFF) {
+            throw new IllegalArgumentException("ver out of range: " + ver);
+        }
+        if (type < 0 || type > 0xFF) {
+            throw new IllegalArgumentException("type out of range: " + type);
+        }
+        if (seq < 0 || seq > 0xFFFF) {
+            throw new IllegalArgumentException("seq out of range: " + seq);
+        }
+        if (crc16 < 0 || crc16 > 0xFFFF) {
+            throw new IllegalArgumentException("crc16 out of range: " + crc16);
+        }
+        if (payload == null) {
+            throw new IllegalArgumentException("payload == null");
+        }
+        if (payload.length > MAX_PAYLOAD) {
+            throw new IllegalArgumentException("payload too long: " + payload.length);
+        }
+        payload = payload.clone();
+    }
+
+    public int len() {
+        return payload.length;
+    }
+
+    public int totalLen() {
+        return HEADER_LEN + payload.length + CRC_LEN;
+    }
+
+    /** 페이로드 파싱용 리틀 엔디안 뷰. 복사가 없어 payload() 보다 낫다. */
+    public ByteBuffer reader() {
+        return ByteBuffer.wrap(payload)
+                .order(ByteOrder.LITTLE_ENDIAN)
+                .asReadOnlyBuffer();
+    }
+
+    @Override
+    public byte[] payload() {
+        return payload.clone();
+    }
+
+    // payload 가 배열이라 아래 셋을 직접 쓴다. record 자동 생성분은 컴포넌트 타입에
+    // 판단을 위임하는데, 배열은 그 셋을 오버라이드하지 않아 내용이 아닌 주소로 답한다.
+
+    @Override
+    public boolean equals(Object o) {
+        return o instanceof Frame f
+                && ver == f.ver
+                && type == f.type
+                && seq == f.seq
+                && crc16 == f.crc16
+                && Arrays.equals(payload, f.payload);
+    }
+
+    @Override
+    public int hashCode() {
+        int h = Integer.hashCode(ver);
+        h = 31 * h + Integer.hashCode(type);
+        h = 31 * h + Integer.hashCode(seq);
+        h = 31 * h + Integer.hashCode(crc16);
+        return 31 * h + Arrays.hashCode(payload);
+    }
+
+    @Override
+    public String toString() {
+        return "Frame[ver=0x%02X, type=0x%02X, seq=%d, len=%d, crc16=0x%04X, payload=%s]"
+                .formatted(ver, type, seq, payload.length, crc16,
+                        HexFormat.ofDelimiter(" ").withUpperCase().formatHex(payload));
     }
 }
