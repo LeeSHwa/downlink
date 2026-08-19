@@ -1,14 +1,13 @@
 package dev.lsh.downlink.codec;
 
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
 
+import static dev.lsh.downlink.codec.TestVectors.concat;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -32,7 +31,7 @@ class FrameDecoderTest {
 
     @Test
     void transferVector(){
-        Frame f = d.decode(v);
+        Frame f = d.push(v, 0, v.length).get(0);
 
         assertThat(f.ver()).isEqualTo(0x01);
         assertThat(f.type()).isEqualTo(0x01);
@@ -42,13 +41,13 @@ class FrameDecoderTest {
     }
 
     @Test
-    void crcValidation(){
+    void Crc가_틀리면_프레임을_버림(){
 
         v[20] ^= 0x01;
 
-        assertThatThrownBy(() -> d.decode(v))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("CRC");
+        List<Frame> out = d.push(v, 0, v.length);
+
+        assertThat(out.size()).isEqualTo(0);
     }
 
     @Test
@@ -94,4 +93,33 @@ class FrameDecoderTest {
         assertThat(out1).isEqualTo(out2);
     }
 
+    @Test
+    void 쓰레기_프레임(){
+        byte[] junk = HexFormat.ofDelimiter(" ").parseHex("FF FF AA");
+        List<Frame> out = d.push(concat(junk,v), 0, v.length + 3);
+
+        assertThat(out.size()).isEqualTo(1);
+    }
+
+    @Test
+    void 길이초과(){
+        byte[] f = FrameEncoder.encode(0x01, 1, new byte[126]);
+        f[6] = 0x01;
+        f[7] = 0x02; // LEN = 0x0201 = 513
+
+        List<Frame> out = d.push(f, 0, f.length);
+        assertThat(out.size()).isEqualTo(0); // 대기중..
+
+        out = d.push(v, 0, v.length);            // ?
+        assertThat(out.size()).isEqualTo(1);
+    }
+
+    @Test
+    void 손상프레임_뒤_정상(){
+        byte[] broken = FrameEncoder.encode(0x01, 1, new byte[126]);
+        broken[20] ^= 0x01; // crc가 잡아내게 됨
+        List<Frame> out = d.push(concat(broken, v), 0, broken.length + v.length);
+
+        assertThat(out.size()).isEqualTo(1);
+    }
 }

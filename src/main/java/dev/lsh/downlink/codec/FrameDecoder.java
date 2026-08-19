@@ -4,11 +4,22 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-/** 바이트 스트림에서 프레임을 복원한다. 입력은 프레임 경계와 무관하게 분할될 수 있다. */
+import static dev.lsh.downlink.codec.Frame.*;
+
+/**
+ * 바이트 스트림에서 프레임을 복원한다. 입력은 프레임 경계와 무관하게 분할될 수 있다.
+ */
 public class FrameDecoder {
 
     private byte[] buf = new byte[2048];
     private int size = 0;
+
+    private long errVersion, errLength, errCrc, lostFrames;
+    private int lastSeq = -1;
+
+    public DecoderStats stats(){
+        return new DecoderStats(errVersion, errLength, errCrc, lostFrames);
+    }
 
     public List<Frame> push(byte[] data, int off, int len) {
         appendToBuffer(data, off, len);
@@ -17,21 +28,64 @@ public class FrameDecoder {
         int pos = 0;
 
         while (true) {
-            int remaining = size - pos;
+            pos = indexOfSync(pos);
+            if (pos < 0) {             // 0A 55를 못찾고 -1을 반환했다면
+                pos = (size > 0 && (buf[size - 1] & 0xFF) == SYNC0) ? size - 1 : size;
+                break;                 // 대기
+            }
 
-            // LEN 이 오프셋 6 에 있어, 헤더가 다 와야 프레임 길이를 알 수 있다.
-            if (remaining < 8) break;
+            if (size - pos < 8) break; // 헤더 조차도 안채워졌다면 대기
 
-            int flen = u16(buf, pos + 6);
-            int total = 8 + flen + 2;
-            if (remaining < total) break;
+            if ((buf[pos + 2] & 0xFF) != VER_1) {
+                pos++;
+                errVersion ++;
+                continue;
+            }
 
-            out.add(decodeAt(buf, pos, flen));
+            int payloadLen = u16(buf, pos + 6);
+            if (payloadLen > MAX_PAYLOAD) {
+                pos++;
+                errLength++;
+                continue;
+            }
+
+            int total = 8 + payloadLen + 2;
+            if (size - pos < total) break;
+
+            int recv = u16(buf, pos + 8 + payloadLen);
+            int calc = Crc16.ccittFalse(buf, pos, 8 + payloadLen);
+
+            if (calc != recv) {
+                pos++;
+                errCrc++;
+                continue;
+            }
+
+            // CRC 통과, 유효한 프레임이 확인됨
+            Frame f = decodeAt(buf, pos, payloadLen, recv);
+
+            // 유실된 프레임이 있나 확인하기 위해 갭 계산
+            if (lastSeq >= 0) {
+                lostFrames += Math.floorMod(f.seq() - lastSeq - 1, 65536);
+            }
+            lastSeq = f.seq();
+
+            out.add(f);
+
             pos += total;
         }
 
         compact(pos);
         return out;
+    }
+
+    private int indexOfSync(int pos) {
+        for (int i = pos; i < size - 1; i++) {
+            if ((buf[i] & 0xFF) == SYNC0 && (buf[i + 1] & 0xFF) == SYNC1) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     private void appendToBuffer(byte[] data, int off, int len) {
@@ -48,26 +102,26 @@ public class FrameDecoder {
         size -= consumed;
     }
 
-    private static Frame decodeAt(byte[] d, int off, int flen) {
+    private static Frame decodeAt(byte[] d, int off, int flen, int recv) {
         int ver = d[off + 2] & 0xFF;
         int type = d[off + 3] & 0xFF;
         int seq = u16(d, off + 4);
         byte[] payload = Arrays.copyOfRange(d, off + 8, off + 8 + flen);
-        int recv = u16(d, off + 8 + flen);
 
-        int calc = Crc16.ccittFalse(d, off, 8 + flen);
-        if (calc != recv) {
-            throw new IllegalArgumentException(
-                    "CRC mismatch: calc=0x%04X recv=0x%04X".formatted(calc, recv));
-        }
         return new Frame(ver, type, seq, payload, recv);
     }
 
-    public Frame decode(byte[] d) {
-        return decodeAt(d, 0, u16(d, 6));
-    }
-
     private static int u16(byte[] d, int i) {
+        /*
+        d[i]   = 0x78        d[i+1] = 0x8B
+
+        ① d[i] & 0xFF           →  0x0078
+        ② d[i+1] & 0xFF         →  0x008B
+        ③ ② << 8                →  0x8B00      ← 상위 자리로 올림
+        ④ ① | ③                →  0x8B78  ✓
+         */
         return (d[i] & 0xFF) | ((d[i + 1] & 0xFF) << 8);
     }
+
+
 }
