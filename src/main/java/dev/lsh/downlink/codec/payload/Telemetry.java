@@ -1,4 +1,6 @@
-package dev.lsh.downlink.codec;
+package dev.lsh.downlink.codec.payload;
+
+import dev.lsh.downlink.codec.Frame;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -8,7 +10,7 @@ public record Telemetry(
         long baseTsMs,        // u32  첫 표본의 시각. 기동 후 경과 밀리초
         int intervalCs,       // u8   표본 간격. 10ms 단위
         List<Sample> samples
-) {
+) implements Payload {
 
     public static final int TYPE = 0x01;
 
@@ -38,6 +40,11 @@ public record Telemetry(
 
     public int nSamples() {
         return samples.size();
+    }
+
+    @Override
+    public int type() {
+        return TYPE;
     }
 
     public long tsMs(int i) {

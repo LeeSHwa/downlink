@@ -1,8 +1,8 @@
 package dev.lsh.downlink.codec;
 
-class FrameEncoder {
+public class FrameEncoder {
 
-    static byte[] encode(int type, int seq, byte[] payload) {
+    public static byte[] encode(int type, int seq, byte[] payload) {
         int len = payload.length;
         byte[] out = new byte[8 + len + 2];
 

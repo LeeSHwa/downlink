@@ -112,16 +112,6 @@ public class FrameDecoder {
     }
 
     private static int u16(byte[] d, int i) {
-        /*
-        d[i]   = 0x78        d[i+1] = 0x8B
-
-        ① d[i] & 0xFF           →  0x0078
-        ② d[i+1] & 0xFF         →  0x008B
-        ③ ② << 8                →  0x8B00      ← 상위 자리로 올림
-        ④ ① | ③                →  0x8B78  ✓
-         */
         return (d[i] & 0xFF) | ((d[i + 1] & 0xFF) << 8);
     }
-
-
 }

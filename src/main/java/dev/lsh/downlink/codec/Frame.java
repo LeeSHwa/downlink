@@ -5,7 +5,7 @@ import java.nio.ByteOrder;
 import java.util.Arrays;
 import java.util.HexFormat;
 
-/** CRC 검증을 통과한 단일 프레임. (DUSI-2509-TFP §4) */
+/** CRC 검증을 통과한 단일 프레임. */
 public record Frame(
         int ver,
         int type,
@@ -53,9 +53,10 @@ public record Frame(
 
     /** 페이로드 파싱용 리틀 엔디안 뷰. 복사가 없어 payload() 보다 낫다. */
     public ByteBuffer reader() {
+        // asReadOnlyBuffer() 가 바이트 순서를 물려받지 않으므로 뷰를 만든 뒤에 order() 를 건다.
         return ByteBuffer.wrap(payload)
-                .order(ByteOrder.LITTLE_ENDIAN)
-                .asReadOnlyBuffer();
+                .asReadOnlyBuffer()
+                .order(ByteOrder.LITTLE_ENDIAN);
     }
 
     @Override
@@ -63,8 +64,7 @@ public record Frame(
         return payload.clone();
     }
 
-    // payload 가 배열이라 아래 셋을 직접 쓴다. record 자동 생성분은 컴포넌트 타입에
-    // 판단을 위임하는데, 배열은 그 셋을 오버라이드하지 않아 내용이 아닌 주소로 답한다.
+    // 배열은 equals/hashCode/toString 을 오버라이드하지 않아 주소로 비교된다. 직접 쓴다.
 
     @Override
     public boolean equals(Object o) {
