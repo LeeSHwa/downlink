@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: downlink
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/downlink
+    username: downlink
+    password: downlink
+    driver-class-name: org.postgresql.Driver
+
+  sql:
+    init:
+      # schema.sql 을 기동 시 실행한다. 개발 단계에서는 always,
+      # 운영 전에는 Flyway 로 옮기고 never 로 바꿀 것.
+      mode: always
+
+logging:
+  level:
+    dev.lsh.downlink: DEBUG
