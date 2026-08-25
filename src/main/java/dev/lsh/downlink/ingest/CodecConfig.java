@@ -1,5 +1,6 @@
 package dev.lsh.downlink.ingest;
 
+import dev.lsh.downlink.codec.FrameDecoder;
 import dev.lsh.downlink.codec.FrameDispatcher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -16,5 +17,11 @@ public class CodecConfig {
     @Bean
     public FrameDispatcher frameDispatcher() {
         return new FrameDispatcher();
+    }
+
+    /** 링크 하나에 디코더 하나. 버퍼와 계수기를 들고 있어 단일 수신 스레드 전제다. */
+    @Bean
+    public FrameDecoder frameDecoder() {
+        return new FrameDecoder();
     }
 }

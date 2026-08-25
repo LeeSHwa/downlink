@@ -14,6 +14,13 @@ spring:
       # 운영 전에는 Flyway 로 옮기고 never 로 바꿀 것.
       mode: always
 
+downlink:
+  serial:
+    # 끄면 SerialPortReader 빈이 아예 올라오지 않는다
+    enabled: false
+    port: COM10           # MMUART1 = CP2108 Interface 1
+    read-timeout-ms: 200
+
 logging:
   level:
     dev.lsh.downlink: DEBUG
