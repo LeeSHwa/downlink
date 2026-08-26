@@ -9,7 +9,6 @@ import dev.lsh.downlink.store.BootSession;
 import dev.lsh.downlink.store.BootSessionRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -39,6 +38,8 @@ public class BootSessionManager {
     private Long currentId;
     private Instant t0;
     private boolean deviceInfoSeen;
+
+    /** 직전 TM 의 base_ts_ms. EVT 는 판정 시점을, TM 은 구간의 시작을 실어서 기준이 다르다. */
     private long lastTsMs = -1;
 
     public BootSessionManager(BootSessionRepository repo) {
@@ -57,10 +58,11 @@ public class BootSessionManager {
         }
 
         long tsMs = tsMsOf(payload);
+        boolean isTelemetry = payload instanceof Telemetry;
 
         if (currentId == null) {
             openSession(receivedAt, "첫 프레임");
-        } else if (t0 != null && tsMs < lastTsMs) {
+        } else if (t0 != null && isTelemetry && tsMs < lastTsMs) {
             // 시각이 뒤로 갔다. 장비 정보 프레임을 놓친 재부팅이다.
             openSession(receivedAt, "경과시각 역행 %d → %d".formatted(lastTsMs, tsMs));
         }
@@ -75,7 +77,9 @@ public class BootSessionManager {
             return Optional.empty();
         }
 
-        lastTsMs = tsMs;
+        if (isTelemetry) {
+            lastTsMs = tsMs;
+        }
         return repo.find(currentId);
     }
 

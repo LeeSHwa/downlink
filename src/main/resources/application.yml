@@ -17,13 +17,13 @@ spring:
 downlink:
   serial:
     # 끄면 SerialPortReader 빈이 아예 올라오지 않는다
-    enabled: false
+    enabled: true
     port: COM10           # MMUART1 = CP2108 Interface 1
     read-timeout-ms: 200
 
   stats:
     # 계수기 스냅샷. 링크를 켤 때 같이 켠다
-    enabled: false
+    enabled: true
     interval-ms: 10000
 
 logging:
