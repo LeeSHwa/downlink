@@ -109,21 +109,21 @@ CREATE INDEX IF NOT EXISTS ix_evt_event_event
 
 
 -- 디코더 계수기 스냅샷.
--- 계수기는 단조 증가하므로 비율은 이 표에서 차분으로 구한다.
 CREATE TABLE IF NOT EXISTS decoder_stat (
-    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    boot_session_id BIGINT REFERENCES boot_session(id),
+    id                BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    boot_session_id   BIGINT REFERENCES boot_session(id),
 
-    captured_at     TIMESTAMPTZ NOT NULL,
+    reader_started_at TIMESTAMPTZ NOT NULL,
+    captured_at       TIMESTAMPTZ NOT NULL,
 
-    err_version     BIGINT NOT NULL,
-    err_length      BIGINT NOT NULL,
-    err_crc         BIGINT NOT NULL,
-    lost_frames     BIGINT NOT NULL,
-    unknown_type    BIGINT NOT NULL,
+    err_version       BIGINT NOT NULL,
+    err_length        BIGINT NOT NULL,
+    err_crc           BIGINT NOT NULL,
+    lost_frames       BIGINT NOT NULL,
+    unknown_type      BIGINT NOT NULL,
 
     -- 링크 생사 판정용. 마지막 유효 프레임 수신 시각.
-    last_frame_at   TIMESTAMPTZ
+    last_frame_at     TIMESTAMPTZ
 );
 
 CREATE INDEX IF NOT EXISTS ix_decoder_stat_at

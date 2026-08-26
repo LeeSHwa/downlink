@@ -21,6 +21,11 @@ downlink:
     port: COM10           # MMUART1 = CP2108 Interface 1
     read-timeout-ms: 200
 
+  stats:
+    # 계수기 스냅샷. 링크를 켤 때 같이 켠다
+    enabled: false
+    interval-ms: 10000
+
 logging:
   level:
     dev.lsh.downlink: DEBUG
