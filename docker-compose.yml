@@ -1,33 +1,43 @@
 services:
   postgres:
-    image: postgres:17-alpine
+    # 태그를 고정한다. latest 나 메이저만 쓰면 집과 회사의 버전이 갈린다.
+    image: postgres:17.11-alpine
     container_name: downlink-db
     restart: unless-stopped
     environment:
-      POSTGRES_DB: downlink
-      POSTGRES_USER: downlink
-      POSTGRES_PASSWORD: downlink
+      # 값을 여기 한 곳에만 둔다. Grafana 프로비저닝도 같은 변수를 본다.
+      POSTGRES_DB: ${POSTGRES_DB:-downlink}
+      POSTGRES_USER: ${POSTGRES_USER:-downlink}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-downlink}
       TZ: Asia/Seoul
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U downlink -d downlink"]
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
       timeout: 3s
       retries: 10
 
   grafana:
-    image: grafana/grafana:latest
+    image: grafana/grafana:13.2.0
     container_name: downlink-grafana
     restart: unless-stopped
     environment:
       TZ: Asia/Seoul
+      # 프로비저닝 YAML 안의 ${...} 가 이 값으로 치환된다.
+      POSTGRES_DB: ${POSTGRES_DB:-downlink}
+      POSTGRES_USER: ${POSTGRES_USER:-downlink}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-downlink}
     ports:
       - "3000:3000"
     volumes:
+      # grafana.db(설정·세션)는 볼륨에 남긴다. 형상 관리 대상이 아니다.
       - grafana:/var/lib/grafana
+      # 데이터소스·대시보드 정의는 리포지토리에서 읽는다.
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
     depends_on:
       postgres:
         condition: service_healthy

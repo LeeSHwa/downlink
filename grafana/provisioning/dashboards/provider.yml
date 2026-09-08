@@ -1,0 +1,24 @@
+apiVersion: 1
+
+providers:
+  - name: downlink
+    type: file
+
+    # 빈 값이면 General. 폴더명을 주면 그 폴더가 자동 생성된다.
+    folder: ''
+
+    # UI 에서 저장할 수 있게 둔다. false 면 대시보드가 읽기 전용이 된다.
+    #
+    # 주의: 켜도 UI 수정이 아래 JSON 파일에 반영되지는 않는다.
+    # 고친 뒤에는 반드시 다시 내보내 파일을 갱신해야 한다.
+    # 안 그러면 컨테이너를 다시 만들 때 파일 버전으로 되돌아간다.
+    allowUiUpdates: true
+
+    # 파일에서 지운 대시보드를 Grafana 에서도 지운다.
+    disableDeletion: false
+
+    updateIntervalSeconds: 30
+
+    options:
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: false

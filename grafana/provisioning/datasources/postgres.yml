@@ -1,0 +1,34 @@
+apiVersion: 1
+
+datasources:
+  - name: grafana-postgresql-datasource
+
+    # 대시보드 JSON 이 데이터소스를 이름이 아니라 이 uid 로 참조한다.
+    # 바꾸면 모든 패널이 "Datasource not found" 가 된다.
+    uid: bfwebxtbw3vuoe
+
+    type: grafana-postgresql-datasource
+    access: proxy
+    isDefault: true
+
+    # 컨테이너 사이 통신이라 호스트명은 compose 의 서비스명이다.
+    url: postgres:5432
+    user: ${POSTGRES_USER}
+
+    jsonData:
+      database: ${POSTGRES_DB}
+      sslmode: disable
+
+      # 서버가 17.11 이므로 1700. 낮게 잡으면 쿼리 빌더가 최신 문법을 막는다.
+      postgresVersion: 1700
+
+      # 표본 간격. $__interval 계산의 하한이 된다.
+      timeInterval: 500ms
+
+      connMaxLifetime: 14400
+      maxOpenConns: 100
+      maxIdleConns: 100
+      maxIdleConnsAuto: true
+
+    secureJsonData:
+      password: ${POSTGRES_PASSWORD}
