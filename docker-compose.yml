@@ -18,5 +18,20 @@ services:
       timeout: 3s
       retries: 10
 
+  grafana:
+    image: grafana/grafana:latest
+    container_name: downlink-grafana
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Seoul
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana:/var/lib/grafana
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
   pgdata:
+  grafana:
