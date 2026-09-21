@@ -20,11 +20,12 @@ public class FrameDecoder {
     private long errVersion, errLength, errCrc, lostFrames;
     private int lastSeq = -1;
 
-    public DecoderStats stats(){
+    // 수신 스레드가 push 하고 스케줄러 스레드가 stats 를 읽는다
+    public synchronized DecoderStats stats(){
         return new DecoderStats(errVersion, errLength, errCrc, lostFrames);
     }
 
-    public List<Frame> push(byte[] data, int off, int len) {
+    public synchronized List<Frame> push(byte[] data, int off, int len) {
         appendToBuffer(data, off, len);
 
         List<Frame> out = new ArrayList<>();
