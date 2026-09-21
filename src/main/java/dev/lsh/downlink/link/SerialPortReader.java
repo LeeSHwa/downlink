@@ -14,7 +14,7 @@ import java.util.stream.Collectors;
 
 /** 시리얼 포트에서 옥텟을 읽어 수신기에 넘긴다. jSerialComm 을 아는 유일한 곳. */
 @Component
-@ConditionalOnProperty(name = "downlink.serial.enabled", havingValue = "true")
+@ConditionalOnProperty(name = "downlink.link.source", havingValue = "serial", matchIfMissing = true)
 public class SerialPortReader implements Runnable {
 
     private static final Logger log = LoggerFactory.getLogger(SerialPortReader.class);

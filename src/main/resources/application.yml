@@ -15,11 +15,18 @@ spring:
       mode: always
 
 downlink:
+  link:
+    # serial | udp. 고른 쪽의 Reader 빈만 올라온다. 둘이 한 디코더를 공유하므로 섞으면 안 된다
+    source: serial
+
   serial:
-    # 끄면 SerialPortReader 빈이 아예 올라오지 않는다
-    enabled: true
     port: COM10           # MMUART1 = CP2108 Interface 1
     read-timeout-ms: 200
+
+  udp:
+    # 컨테이너 안에서는 0.0.0.0 이어야 호스트가 보낸 패킷이 닿는다
+    bind: 127.0.0.1
+    port: 50001
 
   stats:
     # 계수기 스냅샷. 링크를 켤 때 같이 켠다

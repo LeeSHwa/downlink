@@ -1,0 +1,4 @@
+# 보드 대신 tools/sim 생성기에서 받는다. --spring.profiles.active=sim
+downlink:
+  link:
+    source: udp
