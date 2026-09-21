@@ -42,6 +42,28 @@ services:
       postgres:
         condition: service_healthy
 
+  receiver:
+    # docker compose --profile sim up -d 로만 뜬다. 보드를 IDE 에서 받는 동안
+    # 같이 떠 있으면 계수기 스냅샷이 두 벌로 섞여 쌓인다.
+    profiles: [sim]
+    build: .
+    container_name: downlink-receiver
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Seoul
+      SPRING_PROFILES_ACTIVE: sim
+      # 컨테이너 안의 localhost 는 자기 자신이다. DB 는 서비스명으로 찾는다.
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-downlink}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-downlink}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-downlink}
+      DOWNLINK_UDP_BIND: 0.0.0.0
+    ports:
+      # 호스트 쪽은 루프백에만 연다. /udp 를 빼면 TCP 로 매핑된다.
+      - "127.0.0.1:50001:50001/udp"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
 volumes:
   pgdata:
   grafana:
