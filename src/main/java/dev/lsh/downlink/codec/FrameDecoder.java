@@ -11,6 +11,9 @@ import static dev.lsh.downlink.codec.Frame.*;
  */
 public class FrameDecoder {
 
+    /** 이보다 큰 SEQ 간격은 유실이 아니라 송신기 재시작으로 본다. 1초 1프레임이면 약 17분. */
+    private static final int MAX_SEQ_GAP = 1000;
+
     private byte[] buf = new byte[2048];
     private int size = 0;
 
@@ -66,7 +69,12 @@ public class FrameDecoder {
 
             // 유실된 프레임이 있나 확인하기 위해 갭 계산
             if (lastSeq >= 0) {
-                lostFrames += Math.floorMod(f.seq() - lastSeq - 1, 65536);
+                int gap = Math.floorMod(f.seq() - lastSeq - 1, 65536);
+                // 송신기는 기동하면 SEQ 0 부터 보낸다. 65535 → 0 순환은 gap 이 0 이라 영향이 없다
+                boolean restarted = f.seq() == 0 || gap > MAX_SEQ_GAP;
+                if (!restarted) {
+                    lostFrames += gap;
+                }
             }
             lastSeq = f.seq();
 

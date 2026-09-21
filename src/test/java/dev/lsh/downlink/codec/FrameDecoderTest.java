@@ -122,4 +122,44 @@ class FrameDecoderTest {
 
         assertThat(out.size()).isEqualTo(1);
     }
+
+    @Test
+    void 건너뛴_SEQ는_유실로_센다(){
+        pushSeq(10);
+        pushSeq(13);
+
+        assertThat(d.stats().lostFrames()).isEqualTo(2);
+    }
+
+    @Test
+    void SEQ_순환은_유실이_아니다(){
+        pushSeq(65534);
+        pushSeq(65535);
+        pushSeq(0);
+        pushSeq(1);
+
+        assertThat(d.stats().lostFrames()).isZero();
+    }
+
+    @Test
+    void 재부팅으로_SEQ가_0이면_유실이_아니다(){
+        pushSeq(482);
+        pushSeq(0);
+        pushSeq(1);
+
+        assertThat(d.stats().lostFrames()).isZero();
+    }
+
+    @Test
+    void SEQ_0을_놓친_재부팅도_유실이_아니다(){
+        pushSeq(482);
+        pushSeq(1);
+
+        assertThat(d.stats().lostFrames()).isZero();
+    }
+
+    private void pushSeq(int seq) {
+        byte[] f = FrameEncoder.encode(0x7F, seq, new byte[0]);
+        d.push(f, 0, f.length);
+    }
 }
