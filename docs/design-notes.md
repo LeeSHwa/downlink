@@ -148,6 +148,18 @@ BigDecimal.valueOf(10689, 1)   // 1068.9   정확
 
 ---
 
+## 통합 테스트는 Testcontainers로 DB를 띄운다
+
+적재 테스트는 처음에 compose의 PostgreSQL에 붙었다. compose를 켜야만 돌고, 개발 중에 쌓인 행이 결과에 끼어들 수 있고, CI 러너에는 그 DB가 없다.
+
+지금은 테스트가 `postgres:17.11-alpine` 컨테이너를 직접 띄운다. 접속 정보는 `@ServiceConnection`이 datasource에 꽂으므로 `application.yml`을 건드리지 않는다. 컨텍스트가 같은 테스트끼리 컨테이너 한 벌을 나눠 쓴다.
+
+GitHub Actions의 `services`로 DB를 띄우는 길도 있었다. 그러면 DB 정의가 compose와 워크플로 두 곳에 갈리고, 로컬에서는 여전히 compose가 필요하다.
+
+이미지 태그는 compose와 맞춘다. 버전이 갈리면 테스트가 통과해도 의미가 없다.
+
+---
+
 ## 남은 문제
 
 | | |
@@ -155,4 +167,3 @@ BigDecimal.valueOf(10689, 1)   // 1068.9   정확
 | 경과시각 랩어라운드 | u32 밀리초라 약 49.7일에 순환한다. 세션 안에서 역행으로 보여 오검출 가능 |
 | 표본 시각 지터 | `base + i × interval`은 균등 간격을 가정한다. 실제 수집 간격의 미세한 흔들림은 부호화 시점에 사라진다 |
 | 센서 실패 표현 | 값이 0인 것과 읽기에 실패한 것을 구분할 수단이 없다 |
-| 테스트의 컨테이너 의존 | 영속화 테스트가 PostgreSQL을 요구한다. CI에서는 Testcontainers로 옮길 것 |

@@ -1,5 +1,6 @@
 package dev.lsh.downlink.link;
 
+import dev.lsh.downlink.TestcontainersConfiguration;
 import dev.lsh.downlink.codec.FrameDecoder;
 import dev.lsh.downlink.codec.FrameDispatcher;
 import dev.lsh.downlink.codec.FrameEncoder;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,6 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /** 옥텟 뭉치에서 DB 행까지. 포트 없이 배열로만 시험한다. */
 @SpringBootTest
+@Import(TestcontainersConfiguration.class)
 @Transactional
 class FrameReceiverTest {
 
