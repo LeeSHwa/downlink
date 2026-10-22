@@ -1,5 +1,6 @@
 package dev.lsh.downlink.ingest;
 
+import dev.lsh.downlink.TestcontainersConfiguration;
 import dev.lsh.downlink.codec.Frame;
 import dev.lsh.downlink.codec.FrameDecoder;
 import dev.lsh.downlink.codec.FrameEncoder;
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /** 바이트 스트림에서 DB 행까지 전 구간. */
 @SpringBootTest
+@Import(TestcontainersConfiguration.class)
 @Transactional
 class IngestServiceTest {
 
